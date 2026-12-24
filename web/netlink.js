@@ -9,6 +9,8 @@
 // はこのファイルで止める: 届いたフレームは inbox に溜め、機械のスライス
 // 境界 (pump) でまとめて注入する。
 
+import { t, tr } from './i18n.js';
+
 /**
  * 状態は3つ。**「一度も繋がらなかった」と「繋がっていたが切れた」を
  * 区別しない** — 使う側から見ればどちらも「線が来ていない」で、
@@ -37,7 +39,7 @@ export class NetLink {
     } catch (e) {
       // URLの形が違うと new の時点で投げる (ws:/wss: 以外など)。
       // **例外にせず状態にして返す** — 呼ぶ側は色を変えるだけで済む
-      this.#fail(`URLが不正: ${e.message}`);
+      this.#fail(tr`URLが不正: ${e.message}`);
       return;
     }
     this.#ws.binaryType = 'arraybuffer';
@@ -50,9 +52,9 @@ export class NetLink {
     // WebSocketは失敗の理由を教えてくれない (仕様。盗み見対策)。
     // 分かるのは「開く前に閉じた=繋がらなかった」か「開いた後に閉じた=切れた」かだけ
     this.#ws.onclose = () =>
-      this.#fail(this.state === 'up' ? '切れた' : '繋がらない (wsslirpdは動いているか)');
+      this.#fail(this.state === 'up' ? t('切れた') : t('繋がらない (wsslirpdは動いているか)'));
     this.#ws.onerror = () => {
-      if (this.state === 'wait') this.#fail('繋がらない (wsslirpdは動いているか)');
+      if (this.state === 'wait') this.#fail(t('繋がらない (wsslirpdは動いているか)'));
     };
   }
 

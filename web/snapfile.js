@@ -15,6 +15,8 @@
 // 中身の意味 (レジスタ・装置・メモリの解釈) はcore側 (snapshot.rs) が
 // MAGICと版で守る。この層はあくまで「ファイルの包み方」だけを持つ。
 
+import { t, tr } from './i18n.js';
+
 const MAGIC = new TextEncoder().encode('RX86SNPF');
 export const SNAP_EXT = '.rx86snap';
 
@@ -55,12 +57,12 @@ export function isSnapshotFile(bytes) {
 /** ファイルのバイト列から { label, created, state } を取り出す */
 export async function unpackSnapshot(bytes) {
   if (!isSnapshotFile(bytes)) {
-    throw new Error('rustx86 のスナップショットではない');
+    throw new Error(t('rustx86 のスナップショットではない'));
   }
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const ver = dv.getUint8(8);
   if (ver !== 1) {
-    throw new Error(`知らない版のスナップショット: v${ver}`);
+    throw new Error(tr`知らない版のスナップショット: v${ver}`);
   }
   const kind = String.fromCharCode(dv.getUint8(9));
   const len = dv.getUint16(10, true);

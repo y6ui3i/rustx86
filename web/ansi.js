@@ -24,6 +24,7 @@
 //   - `\r` `\n` `\b` `\t` と、80桁での折り返し
 
 import { IS_MAC, isClipboardCombo } from './terminal.js';
+import { tr } from './i18n.js';
 
 const CELL_W = 9;
 const CELL_H = 16;
@@ -797,7 +798,7 @@ export class AnsiTerminal {
       ctx.fillRect(0, 0, this.cols * CELL_W, CELL_H);
       ctx.font = FONT;
       ctx.fillStyle = SCROLL.bannerText;
-      ctx.fillText(`▲ ${this.offset}行前  (キーを打つと最新へ)`, 4, 1);
+      ctx.fillText(tr`▲ ${this.offset}行前  (キーを打つと最新へ)`, 4, 1);
     }
 
     // 右端のスクロールバー (これがあればログを別枠に出す必要が無い)
