@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rustx86 — 同梱しているOSイメージの入手元とソース</title>
+<style>
+  :root { color-scheme: dark; --bg: #0a0c0a; --card: #101310; --line: #232a23;
+          --fg: #d7ddd7; --dim: #7d867d; --green: #4ade80; --link: #7fb2ff; }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg: #f2f4f1; --card: #ffffff; --line: #dfe4dc;
+            --fg: #1f261f; --dim: #67705f; --green: #158a45; --link: #1d5fbf; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+         background: var(--bg); color: var(--fg); line-height: 1.75;
+         margin: 0 auto; padding: 1.5rem 1rem 4rem; max-width: 52rem; }
+  h1 { font-size: 1.45rem; margin: 0 0 .4rem; }
+  h2 { font-size: 1.1rem; margin: 2.2rem 0 .6rem; padding-bottom: .3rem;
+       border-bottom: 1px solid var(--line); }
+  h2 small { font-weight: 400; color: var(--dim); font-size: .82rem; margin-left: .5rem; }
+  p, li { font-size: .92rem; }
+  .lead { color: var(--dim); }
+  a { color: var(--link); }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; }
+  table { width: 100%; border-collapse: collapse; margin: .6rem 0; font-size: .86rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem;
+           border: 1px solid var(--line); }
+  th { background: var(--card); font-weight: 600; white-space: nowrap; }
+  .sha { color: var(--dim); font-size: .72rem; word-break: break-all; }
+  .note { background: var(--card); border: 1px solid var(--line); border-radius: .6rem;
+          padding: .8rem 1rem; margin-top: 2.2rem; }
+</style>
+</head>
+<body>
+
+<p><a href="./">← rustx86 に戻る</a></p>
+<h1>同梱しているOSイメージの入手元とソース</h1>
+<p class="lead">このページと同じ場所に置いてあるOSイメージは、どれも第三者が作った
+  ソフトウェアです。rustx86 (エミュレータ本体) の一部ではありません。それぞれの
+  ライセンスに従って、入手元・版・手を加えた箇所・対応するソースの在り処をここに記します。</p>
+
+<p>イメージはすべて
+  <a href="https://github.com/y6ui3i/rustx86">rustx86 のリポジトリ</a>にある
+  スクリプトで、下の入手元から機械的に組み立てたものです。同じスクリプトを走らせれば
+  同じものが手元にできます
+  (<a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/fetch-images.sh">fetch-images.sh</a>、
+  <a href="https://github.com/y6ui3i/rustx86/blob/main/docs/howto/images.md">イメージの焼き方</a>)。</p>
+
+<h2>ELKS 0.9.1 <small>fd2880.img</small></h2>
+<table>
+  <tr><th>中身</th><td>ELKS (Embeddable Linux Kernel Subset) 0.9.1 の 2.88MB フロッピーイメージ。
+    カーネル、ユーザーランド、ゲーム、ネットワーク一式を含む</td></tr>
+  <tr><th>ライセンス</th><td>GPL-2.0 (ELKS 本体。同梱物は各々のライセンス)</td></tr>
+  <tr><th>入手元</th><td><a href="https://github.com/ghaerr/elks/releases/download/v0.9.1/fd2880-minix.img">ELKS v0.9.1 リリースの fd2880-minix.img</a></td></tr>
+  <tr><th>ソース</th><td><a href="https://github.com/ghaerr/elks/tree/v0.9.1">github.com/ghaerr/elks の v0.9.1 タグ</a></td></tr>
+  <tr><th>手を加えた箇所</th><td><code>/bootopts</code> の 2 行を同じ長さのバイト置換で書き換え、
+    NE2000 を有効にした (<code>#net=ne0</code> → <code>net=ne0</code>、
+    <code>#ne0=12,0x300,,0x80</code> → <code>ne0=3,0x300,,0x80</code>)。ほかは配布物のまま</td></tr>
+  <tr><th>SHA-256</th><td class="sha">f3d00cb92f9858c4813f25cbc0aa5d06ad7219155cb5b6f0de5d75d1a6cc2fd3</td></tr>
+</table>
+
+<h2>FreeDOS 1.4 <small>fd14boot.img</small></h2>
+<table>
+  <tr><th>中身</th><td>FreeDOS 1.4 Floppy Edition の起動フロッピー (<code>144m/x86BOOT.img</code>)</td></tr>
+  <tr><th>ライセンス</th><td>GPL-2.0 (FreeDOS カーネルと FreeCOM。同梱ユーティリティは各々のライセンス)</td></tr>
+  <tr><th>入手元</th><td><a href="https://download.freedos.org/1.4/FD14-FloppyEdition.zip">FD14-FloppyEdition.zip</a></td></tr>
+  <tr><th>ソース</th><td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/">FreeDOS 1.4 のパッケージリポジトリ</a>
+    (各パッケージの zip にソースが同梱されている)</td></tr>
+  <tr><th>手を加えた箇所</th><td>なし。配布物のまま</td></tr>
+  <tr><th>SHA-256</th><td class="sha">316d3a860df734e39754f374c027a1d4bf737323630227b4fa1d3b15f553b172</td></tr>
+</table>
+
+<h2>FreeDOS のハードディスク <small>freedos-hdd.img.gz</small></h2>
+<p>FreeDOS から C: として見える 16MB の FAT16 ディスク。次のものを載せてあります
+  (<a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/make-doom-hdd.sh">make-doom-hdd.sh</a> で組み立て)。</p>
+<table>
+  <tr><th>載せたもの</th><th>入手元とソース</th><th>ライセンス</th></tr>
+  <tr><td>DOOM shareware 1.9<br><code>C:\DOOM</code></td>
+    <td><a href="https://www.gamers.org/pub/idgames/idstuff/doom/doom19s.zip">idgames の doom19s.zip</a>。
+      DOOM.EXE、DOOM1.WAD、SETUP.EXE、README.TXT を取り出し、音の装置を決める
+      DEFAULT.CFG を足した</td>
+    <td>id Software のシェアウェア版 (ソース非公開のプロプライエタリ。
+      シェアウェア版に限り無償配布が認められている)</td></tr>
+  <tr><td>ELIZA、ZMIY、ROW4T、HANGMAN<br><code>C:\GAMES</code></td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/games/">FreeDOS 1.4 リポジトリの games</a>
+      (eliza.zip、zmiy.zip、row4.zip、hangman.zip。ソースは各 zip に同梱)</td>
+    <td>各パッケージの記載に従う</td></tr>
+  <tr><td>DEBUG.COM (lDebug)</td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/devel/">FreeDOS 1.4 リポジトリの devel</a>
+      (ldebug.zip の <code>BIN/ldebug.com</code>)</td>
+    <td>パッケージの記載に従う</td></tr>
+  <tr><td>NE2000.COM (Crynwr パケットドライバ)</td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/net/">FreeDOS 1.4 リポジトリの net</a>
+      (crynwr.zip)</td>
+    <td>GPL</td></tr>
+  <tr><td>mTCP (DHCP、PING、HTGET)</td>
+    <td>同じく net の mtcp.zip</td>
+    <td>GPL-3.0</td></tr>
+  <tr><td>AIR.COM、BOUNCE.COM</td>
+    <td>rustx86 の自作デモ
+      (<a href="https://github.com/y6ui3i/rustx86/tree/main/tools/guest">tools/guest</a> にソース)</td>
+    <td>rustx86 と同じ</td></tr>
+</table>
+<p class="sha">SHA-256 (gz): 5a1337b8b6e17c6f76bee4b453e8c587c8ef29a7641f1d2229de3fdf5944870b</p>
+
+<h2>Linux カーネル <small>vmlinuz-lts</small></h2>
+<table>
+  <tr><th>中身</th><td>Alpine Linux v3.24 (x86、32bit) の netboot 用カーネル。
+    版は <code>6.18.35-0-lts</code></td></tr>
+  <tr><th>ライセンス</th><td>GPL-2.0</td></tr>
+  <tr><th>入手元</th><td><a href="https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86/netboot/">Alpine v3.24 の netboot 配布物</a></td></tr>
+  <tr><th>ソース</th><td><a href="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.35.tar.xz">kernel.org の linux-6.18.35.tar.xz</a>
+    と、Alpine のビルド定義 (設定とパッチ)
+    <a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/linux-lts">aports の main/linux-lts</a></td></tr>
+  <tr><th>手を加えた箇所</th><td>なし。配布物のまま</td></tr>
+  <tr><th>SHA-256</th><td class="sha">69998172537ae6a142b7ec04a9d0b763aed1e0d63a5470f92052156709efc418</td></tr>
+</table>
+
+<h2>Linux のルートFS (ミニ) <small>initramfs-mini</small></h2>
+<p>Alpine v3.24 の <code>initramfs-lts</code> と <code>modloop-lts</code> から必要なものだけを抜き出し、
+  自作の init とデモを足した initramfs
+  (<a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/make-mini-initramfs.sh">make-mini-initramfs.sh</a> で組み立て)。</p>
+<table>
+  <tr><th>載せたもの</th><th>入手元とソース</th><th>ライセンス</th></tr>
+  <tr><td>BusyBox (ssl_client を含む)</td>
+    <td>Alpine の initramfs-lts から。ソースは
+      <a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/busybox">aports の main/busybox</a>
+      と <a href="https://busybox.net/downloads/">busybox.net</a></td>
+    <td>GPL-2.0</td></tr>
+  <tr><td>musl libc</td>
+    <td>同上。<a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/musl">aports の main/musl</a></td>
+    <td>MIT</td></tr>
+  <tr><td>OpenSSL (libssl、libcrypto)、CA 証明書束</td>
+    <td>同上。aports の main/openssl、main/ca-certificates</td>
+    <td>Apache-2.0、MPL-2.0</td></tr>
+  <tr><td>カーネルモジュール (ne2k-pci、virtio、psmouse、ATA/CD、bochs DRM ほか)</td>
+    <td>Alpine の initramfs-lts と modloop-lts から。ソースは上のカーネルと同じ</td>
+    <td>GPL-2.0</td></tr>
+  <tr><td>init、snake、bounce</td>
+    <td>rustx86 の自作
+      (<a href="https://github.com/y6ui3i/rustx86/tree/main/tools/guest">tools/guest</a> と上のスクリプトにソース)</td>
+    <td>rustx86 と同じ</td></tr>
+</table>
+<p class="sha">SHA-256: daea6f44bad73c9fc2a52eeea77e24b85d030d1135409a4d5d91670d13dd4c22</p>
+
+<div class="note">
+  <p style="margin:0"><strong>ソースが入手元から取れないとき</strong> —
+    上のリンクが切れていて対応するソースが手に入らない場合は、
+    <a href="https://github.com/y6ui3i/rustx86/issues">rustx86 の issue</a>
+    で知らせてください。このページのイメージに対応するソースを提供します。
+    掲載に問題がある場合の連絡も同じ場所で受け付けます。</p>
+</div>
+
+</body>
+</html>
