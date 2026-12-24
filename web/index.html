@@ -87,7 +87,7 @@
 
   /* --- 左: 見出しカード --- */
   .brand { display: flex; align-items: center; gap: .6rem; padding: .8rem .75rem; }
-  .brand #theme { margin-left: auto; }
+  .brand #lang { margin-left: auto; font-size: .72rem; font-weight: 600; }
   .brand .ico {
     width: 2.2rem; height: 2.2rem; flex: none; border-radius: .45rem;
     background: color-mix(in srgb, var(--green) 22%, var(--card)); color: var(--green);
@@ -342,6 +342,8 @@
         <span class="s">ブラウザの中の1台のPC</span>
       </span>
       <!-- 見た目の明暗。**既定はシステムに従う** — 押すと 暗→明→システム と回る -->
+      <!-- 言語。**今と違うほうを書いておく** (押すと何になるかが読める) -->
+      <button class="op icon" id="lang" title="English">EN</button>
       <button class="op icon" id="theme" title="見た目">
         <svg id="themeAuto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
              stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
@@ -537,7 +539,7 @@
             <path d="M14 3v5h5" />
           </svg>
           <span class="os">イメージを開く…</span>
-          <span class="d">ディスクイメージ・Linuxカーネル・スナップショットを選ぶ、<br>
+          <span class="d" data-i18n="slot">ディスクイメージ・Linuxカーネル・スナップショットを選ぶ、<br>
             この枠へのドラッグでも起動します</span>
         </button>
         <div class="card help">
@@ -546,7 +548,7 @@
                  aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
             使い方
           </p>
-          <p>OSイメージをこのページと同じ場所に置くと、左のOSライブラリから起動できます
+          <p data-i18n="help">OSイメージをこのページと同じ場所に置くと、左のOSライブラリから起動できます
             (取得先は各OSを選ぶと出ます)。
             <a href="./sources.html">同梱しているOSイメージの入手元とソース</a></p>
         </div>
@@ -591,10 +593,10 @@
      この画面は「今どこに繋がっているか」の表示だけになる -->
 <dialog id="netDialog" class="panel">
   <h3>ネットワーク</h3>
-  <p class="hint">SLiRP backend (<a href="https://github.com/yoshiharu-ishii/wsslirp" target="_blank"
+  <p class="hint" data-i18n="netHint">SLiRP backend (<a href="https://github.com/y6ui3i/wsslirp" target="_blank"
       rel="noopener">wsslirpd</a>) を手元で動かしているなら既定のままで繋がります。
     仕組みとゲストごとの使い方は
-    <a href="https://github.com/yoshiharu-ishii/rustx86/blob/main/docs/explanation/network.md"
+    <a href="https://github.com/y6ui3i/rustx86/blob/main/docs/explanation/network.md"
       target="_blank" rel="noopener">network.md</a> に。</p>
   <form method="dialog" id="netForm">
     <label for="netUrl">接続先 (ws:// または wss://)</label>

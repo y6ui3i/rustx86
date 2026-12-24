@@ -13,6 +13,7 @@
 
 import { AnsiTerminal } from './ansi.js';
 import { ROOTFS } from './machines.js';
+import { t, tr } from './i18n.js';
 
 // 端末は**一度作ったら使い回す**。AnsiTerminal はコンストラクタで canvas に
 // keydown を張り、外す口が無い。選び直すたびに作ると同じ canvas に
@@ -172,8 +173,8 @@ export function mountLinux(canvas, opts = {}) {
       if (done) break;
       chunks.push(value);
       got += value.length;
-      if (total) status(`${label} を読み込み中… ${((got / total) * 100) | 0}%`);
-      else status(`${label} を読み込み中… ${(got / 1e6).toFixed(1)}MB`);
+      if (total) status(tr`${label} を読み込み中… ${((got / total) * 100) | 0}%`);
+      else status(tr`${label} を読み込み中… ${(got / 1e6).toFixed(1)}MB`);
     }
     const buf = new Uint8Array(got);
     let off = 0;
@@ -234,7 +235,7 @@ export function mountLinux(canvas, opts = {}) {
       try {
         iso = await fetchWithProgress(`./${isoFile}`, isoFile);
       } catch (e) {
-        status(`${isoFile} が読めない: ${e.message} (tools/images/sh/fetch-images.sh tinycore で web/ に置く)`, true);
+        status(tr`${isoFile} が読めない: ${e.message} (tools/images/sh/fetch-images.sh tinycore で web/ に置く)`, true);
         busy = false;
         opts.onState?.();
         return;
@@ -244,7 +245,7 @@ export function mountLinux(canvas, opts = {}) {
       imageName = isoFile;
       usedInitrd = '';
       usedDisk = '';
-      status(`${isoFile} から起動します (CD、BIOS 経由)`);
+      status(tr`${isoFile} から起動します (CD、BIOS 経由)`);
     }
 
     if (cdBoot) {
@@ -253,8 +254,8 @@ export function mountLinux(canvas, opts = {}) {
       // 持ち込みのカーネル。**initramfs はページの隣から借りる** —
       // カーネルだけ落とされても、ルートFSが無ければシェルに着けないので
       kernel = givenKernel;
-      imageName = kernelName || 'カーネル';
-      status(`${imageName} を起動します`);
+      imageName = kernelName || t('カーネル');
+      status(tr`${imageName} を起動します`);
       try {
         initrd = await fetchWithProgress(`./${initrdName}`, initrdName);
       } catch {
@@ -268,15 +269,15 @@ export function mountLinux(canvas, opts = {}) {
       const wantVmlinux = new URLSearchParams(location.search).get('kernel') === 'vmlinux';
       try {
         try {
-          if (!wantVmlinux) throw new Error('既定はbzImage');
+          if (!wantVmlinux) throw new Error(t('既定はbzImage'));
           // vmlinux (非圧縮ELF): 自己解凍ステブをホスト側の展開で飛ばす近道
-          const gz = await fetchWithProgress('./vmlinux-lts.gz', 'カーネル (vmlinux)');
+          const gz = await fetchWithProgress('./vmlinux-lts.gz', t('カーネル (vmlinux)'));
           imageName = 'vmlinux-lts.gz';
-          status('カーネルを展開中… (ホスト側でやる — ゲストにやらせると起動の55%を食う)');
+          status(t('カーネルを展開中… (ホスト側でやる — ゲストにやらせると起動の55%を食う)'));
           const ds = new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'));
           kernel = new Uint8Array(await new Response(ds).arrayBuffer());
         } catch {
-          kernel = await fetchWithProgress('./vmlinuz-lts', 'カーネル (bzImage)');
+          kernel = await fetchWithProgress('./vmlinuz-lts', t('カーネル (bzImage)'));
           imageName = 'vmlinuz-lts';
         }
         // initramfs は無くてもよい (無ければルートFS無しで止まる)
@@ -287,8 +288,8 @@ export function mountLinux(canvas, opts = {}) {
         }
       } catch (e) {
         status(
-          `イメージが読めない: ${e.message}。` +
-            'tools/images/sh/fetch-images.sh linux と make-mini-initramfs.sh で作り、web/ に置く',
+          tr`イメージが読めない: ${e.message}。` +
+            t('tools/images/sh/fetch-images.sh linux と make-mini-initramfs.sh で作り、web/ に置く'),
           true,
         );
         busy = false;
@@ -314,7 +315,7 @@ export function mountLinux(canvas, opts = {}) {
           console.log(`disk: ホスト側で解凍 ${disk.length}B (${Math.round(performance.now() - t0)}ms)`);
         }
       } catch {
-        status(`${usedDisk} が無い (tools/images/sh/make-gcc-disk.sh で作って web/ に置く)。ディスク無しで起動します`, true);
+        status(tr`${usedDisk} が無い (tools/images/sh/make-gcc-disk.sh で作って web/ に置く)。ディスク無しで起動します`, true);
         usedDisk = '';
         disk = null;
       }
@@ -330,10 +331,10 @@ export function mountLinux(canvas, opts = {}) {
 
     status(
       snapshot
-        ? '起動済みの機械を復元中…'
+        ? t('起動済みの機械を復元中…')
         : cdBoot
-          ? 'ワーカーを起動し、CD から起動中… (isolinux → Linux、シェルまで 1〜2 分)'
-          : 'ワーカーを起動し、カーネルを展開中… (シェルまで1〜2分)',
+          ? t('ワーカーを起動し、CD から起動中… (isolinux → Linux、シェルまで 1〜2 分)')
+          : t('ワーカーを起動し、カーネルを展開中… (シェルまで1〜2分)'),
     );
 
     // 前のワーカーがあれば止める (覗き見の待ちも流す)
@@ -391,8 +392,8 @@ export function mountLinux(canvas, opts = {}) {
           busy = false;
           status(
             snapshot
-              ? '起動済みの状態から再開した。画面をクリックするとキー入力できます'
-              : '起動中… 画面をクリックするとキー入力できます',
+              ? t('起動済みの状態から再開した。画面をクリックするとキー入力できます')
+              : t('起動中… 画面をクリックするとキー入力できます'),
           );
           canvas.focus();
           opts.onState?.();
@@ -442,7 +443,7 @@ export function mountLinux(canvas, opts = {}) {
           // ライブ CD のルートは CD の中なので、このまま使うと未読のファイルが
           // すべて Input/output error になる (原因が見えない形で出る)
           status(
-            'この控えは CD-ROM を待っています — ツールバーの CD-ROM に同じ ISO を選んでから復元し直してください (今のままでは未読のファイルが Input/output error になります)',
+            t('この控えは CD-ROM を待っています — ツールバーの CD-ROM に同じ ISO を選んでから復元し直してください (今のままでは未読のファイルが Input/output error になります)'),
             true,
           );
           break;
@@ -459,7 +460,7 @@ export function mountLinux(canvas, opts = {}) {
           // 機械が戻った。端末はリセットして以後のシリアルだけを映す
           // (ファイルに端末の見た目は入っていない — Enterで即プロンプトが出る)
           term.reset();
-          status('スナップショットの状態に戻した');
+          status(t('スナップショットの状態に戻した'));
           canvas.focus();
           break;
         case 'status':
@@ -477,7 +478,7 @@ export function mountLinux(canvas, opts = {}) {
         case 'trap':
           term.releaseCapture?.();
           booted = false;
-          status(`停止: ${msg.reason} — 画面は倒れた瞬間のまま`, true);
+          status(tr`停止: ${msg.reason} — 画面は倒れた瞬間のまま`, true);
           opts.onState?.();
           break;
         case 'dbg-result': {
@@ -586,7 +587,7 @@ export function mountLinux(canvas, opts = {}) {
       paused = false;
       dbgFlush();
       term.reset();
-      status('電源を切りました — ルートFSを選び直して、電源でまた起動できます');
+      status(t('電源を切りました — ルートFSを選び直して、電源でまた起動できます'));
       opts.onState?.();
     },
     /** 取り外す。**走らせっぱなしにしない** — ワーカーが裏でCPUを食い続ける */

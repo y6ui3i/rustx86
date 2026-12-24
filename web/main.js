@@ -23,8 +23,24 @@ import {
   isKernel, isIso, isBootable, withToken, netUrlFromQuery, netOff, nicFor, scriptFor, guestChar, setHidden,
   THEMES, nextTheme, resolveTheme, menuAbility, pasteChunk,
 } from './decide.js';
+import { t, tr, LANG, localizeDom, switchLang } from './i18n.js';
 
 const $ = id => document.getElementById(id);
+
+// ---------- 言語 ----------
+//
+// HTML に直に書いた文言をここで訳す (日本語のときは何もしない)。
+// **ほかの配線より先にやる** — 後ろのコードが書き込む文言を上書きしないように
+document.documentElement.lang = LANG;
+document.title = t('rustx86 — ブラウザで動くx86エミュレータ');
+localizeDom(document.body);
+{
+  // ボタンには**今と違うほう**を書く (押すと何になるかが読める)
+  const b = $('lang');
+  b.textContent = LANG === 'en' ? 'JA' : 'EN';
+  b.title = LANG === 'en' ? '日本語で表示する' : 'Show this page in English';
+  b.addEventListener('click', () => switchLang(LANG === 'en' ? 'ja' : 'en'));
+}
 const term = new Terminal($('screen'), { scrollback: 1000 });
 // PCスピーカー。全機械で1個 — 実機にもスピーカーは1個しか付いていない。
 // ブラウザの自動再生ポリシーがあるので、最初のキー/クリックで unlock する
@@ -63,7 +79,7 @@ let lastImage = null;
  * @type {'library'|'image'|'snapshot'|null}
  */
 let bootOrigin = null;
-const ORIGIN_LABEL = { library: 'ライブラリ', image: 'イメージ', snapshot: '状態復元' };
+const ORIGIN_LABEL = { library: t('ライブラリ'), image: t('イメージ'), snapshot: t('状態復元') };
 
 // ---------- ネットワーク ----------
 //
@@ -153,7 +169,7 @@ function syncControls() {
   // 電源の灯り。**入っていれば緑** — 機械が居るかどうかがそのまま状態である
   const powered = !!machine || !!linux?.booted;
   $('power').toggleAttribute('data-on', powered);
-  $('power').title = powered ? '電源を切る' : '電源を入れる';
+  $('power').title = powered ? t('電源を切る') : t('電源を入れる');
   $('power').disabled = !powered && !lastImage && !linux;
   const on = !!machine;
   // 配列の選択は端末のもの (シリアル端末は文字を送るので配列に依らない)
@@ -199,7 +215,7 @@ function syncControls() {
 function setPauseFace(paused) {
   setHidden($('pauseIcon'), paused);
   setHidden($('playIcon'), !paused);
-  $('pauseLabel').textContent = paused ? '再開' : '一時停止';
+  $('pauseLabel').textContent = paused ? t('再開') : t('一時停止');
 }
 
 /** 最後に起動したイメージの名前。スナップショットに添える */
@@ -227,7 +243,7 @@ function boot(image, label, hdd = null) {
   try {
     machine = new Machine(image);
   } catch (e) {
-    setStatus(`起動できない: ${e}`, true);
+    setStatus(tr`起動できない: ${e}`, true);
     return;
   }
   lastImage = image;
@@ -246,7 +262,7 @@ function boot(image, label, hdd = null) {
   // デバッガが止めたら、理由を子ウインドウへ。**開いていなくても状態表示は出す**
   machine.onDebugStop = (why) => {
     dbg.onStop(why);
-    setStatus(`デバッガが止めた: ${why}`);
+    setStatus(tr`デバッガが止めた: ${why}`);
     syncControls();
   };
   machine.onTone = hz => speaker.update(hz);
@@ -265,7 +281,7 @@ function boot(image, label, hdd = null) {
   }
 
   machine.start();
-  setStatus(`${label} を起動中… 画面をクリックするとキー入力できます`);
+  setStatus(tr`${label} を起動中… 画面をクリックするとキー入力できます`);
   $('screen').focus();
   syncControls();
 }
@@ -276,7 +292,7 @@ function showState(text, hist, histTitle = '') {
   $('pillHist').textContent = hist;
   $('pillHist').title = histTitle;
   // 走っていれば緑、止まっていれば灰
-  const live = text !== '停止中' && text !== '電源オフ';
+  const live = text !== t('停止中') && text !== t('電源オフ');
   $('pillDot').classList.toggle('ok', live);
 }
 
@@ -284,41 +300,41 @@ function showState(text, hist, histTitle = '') {
 setInterval(() => {
   if (linux) {
     // 起動の定規 (時間で統一、2026-08-13)。headless.mjs と同じ定義の秒数
-    const boot = linux.bootSecs != null ? `起動 ${linux.bootSecs.toFixed(1)}s` : '';
+    const boot = linux.bootSecs != null ? tr`起動 ${linux.bootSecs.toFixed(1)}s` : '';
     // **電源オフ → 起動中 → 走っている速さ** の順に遷移する。機械を選んだだけの
     // 状態を「起動中」と言うと、電源を入れたのかどうかが画面から分からない
     // (VGA機の側は最初から電源オフと言っていた)。
     // アイドル中の数字は「時計を流しただけ」なので MIPS とは呼ばない
     const run = linux.paused
-      ? '停止中'
+      ? t('停止中')
       : !linux.booted
         ? linux.busy
-          ? '起動中'
-          : '電源オフ'
+          ? t('起動中')
+          : t('電源オフ')
         : linux.idle
           // シェルに着く前の休みは「アイドル」ではなく「起動中」— isolinux の
           // boot: 待ちも HLT で休むので、着いたように見えてしまう
-          ? (linux.bootSecs == null ? '起動中' : 'アイドル')
+          ? (linux.bootSecs == null ? t('起動中') : t('アイドル'))
           : linux.mips
             ? `${linux.mips.toFixed(0)} MIPS`
-            : '起動中';
+            : t('起動中');
     showState(
       run,
       boot || '—',
       linux.bootSecs != null
-        ? '電源ONからシェルまで (ISO はプロンプトが出た瞬間、他はバナー)'
-        : 'まだシェルに着いていない',
+        ? t('電源ONからシェルまで (ISO はプロンプトが出た瞬間、他はバナー)')
+        : t('まだシェルに着いていない'),
     );
     return;
   }
   if (!machine) {
-    showState('電源オフ', '履歴 0 行');
+    showState(t('電源オフ'), t('履歴 0 行'));
     return;
   }
-  const run = machine.paused ? '停止中' : machine.idle ? 'アイドル' : `${machine.mips.toFixed(0)} MIPS`;
+  const run = machine.paused ? t('停止中') : machine.idle ? t('アイドル') : `${machine.mips.toFixed(0)} MIPS`;
   const hist = term.offset
-    ? `▲ ${term.offset} 行前`
-    : `履歴 ${term.scrollback.length} 行`;
+    ? tr`▲ ${term.offset} 行前`
+    : tr`履歴 ${term.scrollback.length} 行`;
   showState(run, hist);
 }, 500);
 
@@ -346,8 +362,8 @@ const jitSel = $('jitSel');
 //   ルートFS あり + CD あり → カーネル起動して CD を挿した状態 (ATAPI → /mnt/cdrom)
 // 両方「—」は無い (何も無い機械に意味が無い) — ルートFSの先頭に戻す
 for (const [sel, label] of [
-  [rootSel, '— (CD から起動)'],
-  [isoSel, '— (空)'],
+  [rootSel, t('— (CD から起動)')],
+  [isoSel, t('— (空)')],
 ]) {
   const o = document.createElement('option');
   o.value = '';
@@ -384,7 +400,7 @@ const cdromsReady = fetch('./cdroms.json', { cache: 'no-store' })
       const o = document.createElement('option');
       o.value = name;
       o.textContent = `${name} (${(size / 1048576).toFixed(0)} MB)`;
-      o.title = 'web/ に置いた ISO (説明は無し)。El Torito なら CD から起動できる';
+      o.title = t('web/ に置いた ISO (説明は無し)。El Torito なら CD から起動できる');
       isoSel.append(o);
     }
     // 記憶していた名前が棚に現れたら選び直す (初期化時には無かった)
@@ -404,8 +420,8 @@ const wantCd = q0.get('cd') || q0.get('iso') || localStorage.getItem(ISO_KEY) ||
 if (wantCd && ![...isoSel.options].some(o => o.value === wantCd)) {
   const o = document.createElement('option');
   o.value = wantCd;
-  o.textContent = `${wantCd} (URL 指定)`;
-  o.title = 'URL の ?cd= で指された ISO。web/ に置いてあれば挿せる';
+  o.textContent = tr`${wantCd} (URL 指定)`;
+  o.title = t('URL の ?cd= で指された ISO。web/ に置いてあれば挿せる');
   isoSel.append(o);
 }
 isoSel.value = wantCd;
@@ -443,22 +459,23 @@ for (const [sel, key] of [
 /** 選択の理由を画面に出す。selectのtitleと、状態欄への一言 */
 function syncRootfsHint() {
   const r = ROOTFS.find(x => x.name === rootSel.value);
-  rootSel.title = r ? `${r.sub} — ${r.note}` : '「—」= CD-ROM から起動する (El Torito、BIOS 経由)';
+  rootSel.title = r ? `${r.sub} — ${r.note}` : t('「—」= CD-ROM から起動する (El Torito、BIOS 経由)');
   const i = ISOS.find(x => x.name === isoSel.value);
   isoSel.title = i
     ? `${i.sub} — ${i.note}`
-    : 'CD-ROM ドライブ (ATAPI)。ルートFSが「—」なら CD から起動、あればカーネル起動して /mnt/cdrom に掛かる';
+    : t('CD-ROM ドライブ (ATAPI)。ルートFSが「—」なら CD から起動、あればカーネル起動して /mnt/cdrom に掛かる');
   ramSel.title =
     ramSel.value === 'auto'
-      ? 'initramfsの展開後の大きさから決める (足りないと中身が黙って欠ける)'
-      : `${ramSel.value}MB を明示する`;
+      ? t('initramfsの展開後の大きさから決める (足りないと中身が黙って欠ける)')
+      : tr`${ramSel.value}MB を明示する`;
   // 走っている機械の構成は変えられない — 次の電源ONから効くことを言う
-  if (linux?.booted) setStatus('ルートFS/ISO/RAMの変更は次の電源ONから効きます');
+  if (linux?.booted) setStatus(t('ルートFS/ISO/RAMの変更は次の電源ONから効きます'));
 }
 
 const LAYOUT_KEY = 'rustx86.layout';
 const layoutSel = $('layout');
-term.layout = localStorage.getItem(LAYOUT_KEY) || 'jp';
+// 覚えが無ければ言語から当てる: 英語で見ている人のキーボードはたいてい US 配列
+term.layout = localStorage.getItem(LAYOUT_KEY) || (LANG === 'en' ? 'us' : 'jp');
 layoutSel.value = term.layout;
 layoutSel.addEventListener('change', () => {
   term.layout = layoutSel.value;
@@ -520,9 +537,9 @@ function applyTheme() {
   setHidden($('themeDark'), pref !== 'dark');
   setHidden($('themeLight'), pref !== 'light');
   $('theme').title = {
-    system: '見た目: システムに従う',
-    dark: '見た目: 暗く',
-    light: '見た目: 明るく',
+    system: t('見た目: システムに従う'),
+    dark: t('見た目: 暗く'),
+    light: t('見た目: 明るく'),
   }[pref];
 }
 
@@ -608,11 +625,11 @@ function hasSelection() {
 async function doCopy() {
   const text = selectedText();
   if (!text) {
-    setStatus('コピーするところをドラッグで選んでください');
+    setStatus(t('コピーするところをドラッグで選んでください'));
     return;
   }
-  if (await term.copyText(text)) setStatus(`選んだ ${text.length} 文字をコピーしました`);
-  else setStatus('コピーできませんでした (ブラウザに拒否されました)', true);
+  if (await term.copyText(text)) setStatus(tr`選んだ ${text.length} 文字をコピーしました`);
+  else setStatus(t('コピーできませんでした (ブラウザに拒否されました)'), true);
 }
 
 /**
@@ -627,7 +644,7 @@ function requestPaste(text) {
   if (pasteQueue) {
     const left = pasteQueue.length;
     stopPaste();
-    setStatus(`貼り付けを止めました (残り ${left} 文字は捨てました)`);
+    setStatus(tr`貼り付けを止めました (残り ${left} 文字は捨てました)`);
     return;
   }
   if (text === undefined) pasteFromClipboard();
@@ -640,7 +657,7 @@ async function pasteFromClipboard() {
   try {
     text = await navigator.clipboard.readText();
   } catch {
-    setStatus('クリップボードを読めませんでした (ブラウザに拒否されました)', true);
+    setStatus(t('クリップボードを読めませんでした (ブラウザに拒否されました)'), true);
     return;
   }
   deliverPaste(text);
@@ -692,7 +709,7 @@ function startPaste(text) {
     if (!pasteQueue) {
       clearInterval(pasteTimer);
       pasteTimer = null;
-      setStatus('貼り付けました');
+      setStatus(t('貼り付けました'));
       return;
     }
     // **空いた席は毎回いっぱいまで埋める。** 配分の理由は decide.js の
@@ -702,7 +719,7 @@ function startPaste(text) {
     if (!n) return; // 席が無い。ゲストが読むまで待つ
     machine.paste(pasteQueue.slice(0, n));
     pasteQueue = pasteQueue.slice(n);
-    if (pasteQueue) setStatus(`貼り付け中… 残り ${pasteQueue.length} 文字`);
+    if (pasteQueue) setStatus(tr`貼り付け中… 残り ${pasteQueue.length} 文字`);
   }, 4); // 環が空いた直後に継ぎ足せるよう、刻みは細かく
 }
 
@@ -843,8 +860,8 @@ function setNetLamp(state) {
   $('netSel').value = link ? 'on' : 'off';
   const nicName = nicFor(!!linux || !!machine?.pci).label;
   $('devNic').textContent = link
-    ? { up: nicName, wait: '接続中…', down: 'リンク無し' }[state] ?? nicName
-    : '未接続';
+    ? { up: nicName, wait: t('接続中…'), down: t('リンク無し') }[state] ?? nicName
+    : t('未接続');
 }
 
 /**
@@ -855,29 +872,29 @@ function setNetLamp(state) {
 function syncVmCard() {
   const live = !!machine || !!linux?.booted;
   const paused = machine?.paused || linux?.paused;
-  const via = bootOrigin ? `（${ORIGIN_LABEL[bootOrigin]}起動）` : '';
+  const via = bootOrigin ? tr`（${ORIGIN_LABEL[bootOrigin]}起動）` : '';
   $('vmDot').classList.toggle('ok', live && !paused);
   $('vmDot').classList.toggle('partial', !!paused);
-  $('vmState').textContent = !live ? '停止中' : paused ? `一時停止中${via}` : `実行中${via}`;
+  $('vmState').textContent = !live ? t('停止中') : paused ? tr`一時停止中${via}` : tr`実行中${via}`;
   // **名前も素性に合わせる。** 落としたイメージで動いているのに一覧で
   // 選んだOS名が出ていると、別物を見ていることになる
   // Linuxは自分が読んだカーネル名を持っている。**前の機械のラベルを使わない**
   const imageLabel = linux ? linux.imageName || lastLabel : lastLabel;
   const name = bootOrigin === 'library' ? current?.label : imageLabel || current?.label;
-  $('vmName').textContent = live || bootOrigin ? name ?? '—' : 'マシンを選んでください';
+  $('vmName').textContent = live || bootOrigin ? name ?? '—' : t('マシンを選んでください');
 
   const showOrigin = live && !!bootOrigin;
   $('originRow').hidden = !showOrigin;
   if (showOrigin) {
-    $('originKind').textContent = `起動元：${ORIGIN_LABEL[bootOrigin]}`;
+    $('originKind').textContent = tr`起動元：${ORIGIN_LABEL[bootOrigin]}`;
     $('originName').textContent = imageLabel || current?.file || '—';
   }
 }
 
 /** 左の状態カードを今の姿に合わせる。**画面に出ている数字と同じ出どころ**にする */
 function syncSidebar() {
-  const conJp = $('layout').value === 'jp' ? 'JIS 配列' : 'US 配列';
-  $('devCon').textContent = linux ? 'シリアル (ttyS0)' : conJp;
+  const conJp = $('layout').value === 'jp' ? t('JIS 配列') : t('US 配列');
+  $('devCon').textContent = linux ? t('シリアル (ttyS0)') : conJp;
   // Linuxのときは自分が読んだ名前を使う (前の機械のラベルを引きずらない)
   const imageLabel = linux ? linux.imageName : lastLabel;
   // ディスク型なら挿した実体 (vda) を、メモリ型なら initramfs を出す
@@ -892,7 +909,7 @@ function syncSidebar() {
     const j = JSON.parse(machine?.emu.cpu_json() ?? 'null');
     $('infoMachine').textContent = j?.machine ?? (linux ? 'PC (32bit)' : '—');
     $('infoRam').textContent = j ? `${j.ramMb} MB` : linux ? `${linux.ramMb} MB` : '—';
-    $('infoArch').textContent = j?.pe ? 'i386 (プロテクトモード)' : 'i386 (リアルモード)';
+    $('infoArch').textContent = j?.pe ? t('i386 (プロテクトモード)') : t('i386 (リアルモード)');
   } catch {
     /* 起動直後などで読めなくても、表示が古いだけなので黙って見送る */
   }
@@ -906,25 +923,25 @@ function netDialogSync() {
   if (!link) {
     msg.textContent = '';
   } else if (link.state === 'up') {
-    msg.textContent = `${link.url} に繋がっています`;
+    msg.textContent = tr`${link.url} に繋がっています`;
     msg.classList.add('ok');
     // ケーブルは生きているが、この機械はNIC無しで起動している状態を明示する。
     // **繋いだのに使えない**が一番の混乱どころなので、ここで先回りする
     if (machine && !machine.netlink) {
-      msg.textContent += ' (この機械はNIC無しで起動しています。「再起動」で挿さります)';
+      msg.textContent += t(' (この機械はNIC無しで起動しています。「再起動」で挿さります)');
     }
   } else if (link.state === 'down') {
     msg.textContent = link.reason;
     msg.classList.add('ng');
   } else {
-    msg.textContent = '接続中…';
+    msg.textContent = t('接続中…');
     msg.classList.add('wait');
   }
   // ?net= が居るときは、この画面から設定を変えても意味がない (URLが勝つ)
   for (const id of ['netUrl', 'netToken', 'netConnect']) $(id).disabled = byQuery;
   $('netDisconnect').hidden = !link;
   if (byQuery) {
-    msg.textContent += (msg.textContent ? ' — ' : '') + 'URLの ?net= で指定されています';
+    msg.textContent += (msg.textContent ? ' — ' : '') + t('URLの ?net= で指定されています');
   }
 }
 
@@ -951,7 +968,7 @@ $('netSel').addEventListener('change', e => {
     const saved = netSaved();
     netConnect(withToken(saved.url, saved.token));
     if (machine && !machine.netlink) {
-      setStatus(`${NET_LABEL.up} — ゲストから使うには「再起動」`);
+      setStatus(tr`${NET_LABEL.up} — ゲストから使うには「再起動」`);
     }
   } else {
     netDisconnect();
@@ -972,7 +989,7 @@ $('netForm').addEventListener('submit', e => {
     // 走行中の機械はNIC無しで起動している。**この一言だけは足す** —
     // 「繋いだのに使えない」で詰まるのが一番もったいない
     if (machine && !machine.netlink) {
-      setStatus(`${NET_LABEL.up} — ゲストから使うには「再起動」`);
+      setStatus(tr`${NET_LABEL.up} — ゲストから使うには「再起動」`);
     }
   } else if (how === 'disconnect') {
     netDisconnect();
@@ -1001,7 +1018,7 @@ $('power').addEventListener('click', async () => {
     term.reset();
     term.draw();
     // 素性 (bootOrigin) は残す — 同じものからもう一度立ち上げるため
-    setStatus('電源を切りました。もう一度押すと同じイメージで立ち上がります');
+    setStatus(t('電源を切りました。もう一度押すと同じイメージで立ち上がります'));
   } else if (lastImage) {
     boot(lastImage, lastLabel, lastHdd);
     startScript(scriptOf(current));
@@ -1041,7 +1058,7 @@ $('boot').addEventListener('click', () => {
   // 止まったまま「ネットに繋がらない」ように見える。
   // ラベルも保つ (ここで 'ディスク' に潰すと、左のディスク欄が化ける)
   if (lastImage) {
-    boot(lastImage, lastLabel || 'ディスク', lastHdd);
+    boot(lastImage, lastLabel || t('ディスク'), lastHdd);
     startScript(scriptOf(current));
   }
 });
@@ -1067,9 +1084,9 @@ $('snapExport').addEventListener('click', async () => {
     a.download = `${label}${SNAP_EXT}`;
     a.click();
     URL.revokeObjectURL(a.href);
-    setStatus(`スナップショットを書き出した (${(bytes.length / 1024).toFixed(0)} KB)`);
+    setStatus(tr`スナップショットを書き出した (${(bytes.length / 1024).toFixed(0)} KB)`);
   } catch (e) {
-    setStatus(`書き出せない: ${e.message}`, true);
+    setStatus(tr`書き出せない: ${e.message}`, true);
   }
 });
 
@@ -1150,7 +1167,7 @@ consoleBox.addEventListener('drop', async e => {
   if (!acceptsDrop()) {
     // 黙って捨てない。**なぜ入らないのかと、どうすれば入るのかを言う**。
     // 電源を切っても机の上には機械が残っているので、入口は左のメディア口になる
-    setStatus('動いている機械にはイメージを入れられません。左の「イメージを開く…」から差し替えてください', true);
+    setStatus(t('動いている機械にはイメージを入れられません。左の「イメージを開く…」から差し替えてください'), true);
     return;
   }
   const f = e.dataTransfer?.files?.[0];
@@ -1184,24 +1201,24 @@ async function insertMedia(f) {
           bootOrigin = 'snapshot';
           await linux.boot({ snapshot: o.state });
         }
-        setStatus(`${f.name} の状態に戻した (${stamp})`);
+        setStatus(tr`${f.name} の状態に戻した (${stamp})`);
         return;
       }
       if (!machine) {
-        setStatus('先に同じディスクイメージを起動してください (VGA機のスナップショット)', true);
+        setStatus(t('先に同じディスクイメージを起動してください (VGA機のスナップショット)'), true);
         return;
       }
       bootOrigin = 'snapshot';
       machine.loadState(o.state);
       term.reset();
-      setStatus(`${f.name} の状態に戻した (${stamp})`);
+      setStatus(tr`${f.name} の状態に戻した (${stamp})`);
       $('screen').focus();
     } catch (err) {
-      setStatus(`復元できない: ${err.message}`, true);
+      setStatus(tr`復元できない: ${err.message}`, true);
     }
     return;
   }
-  setStatus(`${f.name} を読み込み中…`);
+  setStatus(tr`${f.name} を読み込み中…`);
   const bytes = new Uint8Array(await f.arrayBuffer());
   // **中身で行き先を決める。** 落ちてくるものは3種類ある:
   //   スナップショット (上で処理済み) / Linuxカーネル / ディスクイメージ
@@ -1225,8 +1242,8 @@ async function insertMedia(f) {
   // 何を落とされてもおかしくない — 分からないものは分からないと言う
   if (!isBootable(bytes)) {
     setStatus(
-      `${f.name} は起動できる形に見えません ` +
-        '(ブートセクタの印 0x55AA も ISO 9660 の印 CD001 も無く、Linuxカーネルでもスナップショットでもない)',
+      tr`${f.name} は起動できる形に見えません ` +
+        t('(ブートセクタの印 0x55AA も ISO 9660 の印 CD001 も無く、Linuxカーネルでもスナップショットでもない)'),
       true,
     );
     return;
@@ -1277,8 +1294,8 @@ function advanceScript() {
   }
   setStatus(
     script.at < script.steps.length
-      ? `自動で進めています (${script.at}/${script.steps.length})…`
-      : '自動起動が終わりました。画面をクリックすると打てます',
+      ? tr`自動で進めています (${script.at}/${script.steps.length})…`
+      : t('自動起動が終わりました。画面をクリックすると打てます'),
   );
 }
 
@@ -1362,14 +1379,14 @@ function showNote(m) {
   note.textContent = m.note ?? '';
   el.append(note);
   if (m.source) {
-    el.append(' 取得先: ');
+    el.append(t(' 取得先: '));
     const a = document.createElement('a');
     a.href = m.source;
     a.textContent = m.sourceLabel ?? m.source;
     a.target = '_blank';
     a.rel = 'noreferrer';
     el.append(a);
-    if (m.file) el.append(` (${m.file} としてこのページと同じ場所に置く)`);
+    if (m.file) el.append(tr` (${m.file} としてこのページと同じ場所に置く)`);
   }
 }
 
@@ -1403,11 +1420,11 @@ async function select(m, { autoBoot = true } = {}) {
     term.reset();
     $('screen').hidden = true;
     $('welcomePane').hidden = false;
-    showState('電源オフ', '履歴 0 行'); // 前のマシンの「アイドル」等を持ち越さない
+    showState(t('電源オフ'), t('履歴 0 行')); // 前のマシンの「アイドル」等を持ち越さない
     bootOrigin = null;
     lastLabel = '';
     showNote(null);
-    setStatus('OSライブラリから選ぶか、イメージをドロップ /「イメージを開く…」で起動してください');
+    setStatus(t('OSライブラリから選ぶか、イメージをドロップ /「イメージを開く…」で起動してください'));
     dbg.reset();
     syncControls();
     return;
@@ -1447,7 +1464,7 @@ async function select(m, { autoBoot = true } = {}) {
     // **Linuxは電源OFFで待つ** — ルートFS/RAMを選んでから電源を入れる
     // (実機の「組んでから電源」の順)。16bit機は従来どおり選んだら即起動 —
     // あちらには選ぶ構成が無い。スナップショット復元は呼び手が boot({snapshot}) する
-    if (autoBoot) setStatus('電源OFF — ルートFSとRAMを選んで「電源」で起動');
+    if (autoBoot) setStatus(t('電源OFF — ルートFSとRAMを選んで「電源」で起動'));
     syncControls();
     return;
   }
@@ -1460,7 +1477,7 @@ async function select(m, { autoBoot = true } = {}) {
 
 async function bootFromUrl(m = current) {
   if (!m?.image) return;
-  setStatus(`${m.label} を取得中…`);
+  setStatus(tr`${m.label} を取得中…`);
   try {
     const r = await fetch(m.image);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -1469,7 +1486,7 @@ async function bootFromUrl(m = current) {
     // 圧縮で、ここ (ホスト) で1回だけ解く (Linux のディスクと同じ作法)
     let hdd = null;
     if (m.hdd) {
-      setStatus(`${m.label} のハードディスク像を取得中…`);
+      setStatus(tr`${m.label} のハードディスク像を取得中…`);
       const h = await fetch(m.hdd);
       if (!h.ok) throw new Error(`${m.hdd}: HTTP ${h.status}`);
       let bytes = await h.arrayBuffer();
@@ -1483,7 +1500,7 @@ async function bootFromUrl(m = current) {
     boot(image, m.image.replace('./', ''), hdd);
   } catch (e) {
     setStatus(
-      `${m.image.replace('./', '')} が見つからない (${e.message})。イメージをここにドロップしてください`,
+      tr`${m.image.replace('./', '')} が見つからない (${e.message})。イメージをここにドロップしてください`,
       true,
     );
   }
@@ -1500,7 +1517,7 @@ let panicMessage = null;
 
 function reportError(text) {
   if (panicMessage && /unreachable|wasm/i.test(text)) return;
-  setStatus(`エラー: ${text}`, true);
+  setStatus(tr`エラー: ${text}`, true);
 }
 window.addEventListener('error', e => reportError(e.message));
 window.addEventListener('unhandledrejection', e => reportError(String(e.reason)));
@@ -1515,17 +1532,17 @@ try {
   onPanic(msg => {
     const m = /unimplemented opcode (\S+) at (\S+)/.exec(msg);
     const detail = m
-      ? `未実装の命令 ${m[1]} で停止 (${m[2]})`
+      ? tr`未実装の命令 ${m[1]} で停止 (${m[2]})`
       : msg.replace(/^panicked at [^:]+:\d+:\d+:\s*/, '');
     panicMessage = detail;
-    setStatus(`停止: ${detail} — 画面は倒れた瞬間のまま`, true);
+    setStatus(tr`停止: ${detail} — 画面は倒れた瞬間のまま`, true);
   });
   await renderMachines();
   markCurrent('start');
   for (const b of document.querySelectorAll('#welcomePane [data-open]')) {
     b.addEventListener('click', () => $('imageFile').click());
   }
-  setStatus('OSライブラリから選ぶか、イメージをドロップ /「イメージを開く…」で起動してください');
+  setStatus(t('OSライブラリから選ぶか、イメージをドロップ /「イメージを開く…」で起動してください'));
   syncControls();
   // **既定で繋いでおく。** 机の裏でLANケーブルが刺さっているのが普通の姿で、
   // 使うたびに挿し直させる理由がない。相手 (SLiRP backend) が居なければ
@@ -1554,16 +1571,16 @@ try {
   //   例: ?cd=dsl-2024.rc7.iso&snap=dsl-x.rx86snap
   const snapName = q0.get('snap');
   if (snapName) {
-    setStatus(`${snapName} を取り寄せています…`);
+    setStatus(tr`${snapName} を取り寄せています…`);
     try {
       await cdromsReady; // CD の棚が埋まってから (?cd= の像を挿し直すため)
       const r = await fetch(`./${snapName}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       await insertMedia(await r.blob());
     } catch (e) {
-      setStatus(`${snapName} が読めない: ${e.message}`, true);
+      setStatus(tr`${snapName} が読めない: ${e.message}`, true);
     }
   }
 } catch (e) {
-  setStatus(`WASMの読み込みに失敗: ${e}`, true);
+  setStatus(tr`WASMの読み込みに失敗: ${e}`, true);
 }

@@ -1,3 +1,5 @@
+import { t, localizeDom } from './i18n.js';
+
 /**
  * CPUを直接覗くデバッガ。
  *
@@ -183,7 +185,7 @@ const HTML = `
 
   <section>
     <h2>Registers</h2>
-    <p class="note">オレンジは前回から変わったところ。
+    <p class="note" data-i18n="dbg.regs">オレンジは前回から変わったところ。
       <code>executed</code> は<strong>本当に実行した命令数</strong>、
       <code>steps</code> は機械を進めた回数で、
       <strong>HLTの間も装置を動かすために進む</strong>。
@@ -194,7 +196,7 @@ const HTML = `
 
   <section>
     <h2>Mode</h2>
-    <p class="note">リアルモードか保護モードか。保護モードでは
+    <p class="note" data-i18n="dbg.mode">リアルモードか保護モードか。保護モードでは
       <strong>セレクタの裏の隠しレジスタ</strong> (base と Dビット) も出す。
       保護モードで死ぬときの手掛かりは大抵ここにある。</p>
     <pre id="rxMode"></pre>
@@ -202,13 +204,13 @@ const HTML = `
 
   <section>
     <h2>Next instruction</h2>
-    <p class="note">CS:IP と、これから実行する命令 (逆アセンブル) と生バイト。幅はCSのDビットで16/32を切り替える。</p>
+    <p class="note" data-i18n="dbg.next">CS:IP と、これから実行する命令 (逆アセンブル) と生バイト。幅はCSのDビットで16/32を切り替える。</p>
     <pre id="rxHere"></pre>
   </section>
 
   <section>
     <h2>Memory</h2>
-    <p class="note">既定は <code>0x400</code> から。BIOSデータエリアの256バイトで、
+    <p class="note" data-i18n="dbg.mem">既定は <code>0x400</code> から。BIOSデータエリアの256バイトで、
       キー待ち行列・修飾キー・カーソル・ビデオモード・CRTCのポート番号が
       ここに並んでいる。<strong>リアルモードでいちばん情報の詰まった1ページ</strong>。
       番地は線形 — ページング有効 (Linux) ならページ表を通る。カーネルは
@@ -224,7 +226,7 @@ const HTML = `
 
   <section>
     <h2>Watchpoints</h2>
-    <p class="note">機械を止めて、<strong>どの命令がやったか</strong>まで言う。</p>
+    <p class="note" data-i18n="dbg.watch">機械を止めて、<strong>どの命令がやったか</strong>まで言う。</p>
     <div class="row">
       <input id="rxBp" class="wide" placeholder="0x7c00 or 07c0:0000">
       <button id="rxAddBp">Break on execute</button>
@@ -237,14 +239,14 @@ const HTML = `
       <button id="rxClr">Clear all</button>
     </div>
     <p class="list" id="rxWatches"></p>
-    <p class="note">見どころ: <code>0x450</code> カーソル位置 /
+    <p class="note" data-i18n="dbg.watchTips">見どころ: <code>0x450</code> カーソル位置 /
       <code>0x417</code> 修飾キー / <code>0x41a</code> キー待ち行列 /
       ポート <code>0x3d5</code> CRTC (ハードウェアスクロール)</p>
   </section>
 
   <section>
     <h2>Execution history</h2>
-    <p class="note">実際に実行した直近N命令。<strong>倒れた場所は犯行現場ではない</strong>
+    <p class="note" data-i18n="dbg.trace">実際に実行した直近N命令。<strong>倒れた場所は犯行現場ではない</strong>
       ときに使う。費用がかかるので既定では残さない。
       <strong>HLTの間は伸びない</strong>ので、命令数と最後の1行が離れていたら
       その間ずっとアイドルしていたということ。</p>
@@ -357,7 +359,7 @@ export class Debugger {
     if (w && !w.closed) {
       this.win = w;
       this.doc = w.document;
-      w.document.title = 'rustx86 デバッガ';
+      w.document.title = t('rustx86 デバッガ');
       w.document.head.innerHTML = '<meta charset="utf-8">';
       // **色は親から写す。** 子ウインドウには本体の :root が無いので、
       // そのままだと var() の落としどころ (暗い既定) で固まり、
@@ -436,7 +438,7 @@ export class Debugger {
     min.onclick = () => {
       const on = this.root.classList.toggle('min');
       min.textContent = on ? '□' : '–';
-      min.title = on ? '元に戻す' : '最小化 (裏の画面を覗く)';
+      min.title = on ? t('元に戻す') : t('最小化 (裏の画面を覗く)');
     };
     // つまみ3つ。パネルは右上固定なので:
     //   左端 (x)  = 掴んで左へ引くと横幅が広がる
@@ -516,6 +518,7 @@ export class Debugger {
     const root = doc.createElement('div');
     root.className = 'rx-dbg';
     root.innerHTML = HTML;
+    localizeDom(root); // 説明文と title を英語に (日本語のときは何もしない)
     parent.appendChild(root);
     this.doc = doc;
     this.root = root;
@@ -576,8 +579,7 @@ export class Debugger {
     this.$('rxRec').onclick = () => {
       emu()?.record_trace(256);
       this.$('rxTrace').textContent =
-        '直近256命令を残し始めた。残るのは実行した命令だけ — アイドル (HLT) 中は' +
-        '1命令も実行していないので増えない。キーを打つなどして働かせてから Show';
+        t('直近256命令を残し始めた。残るのは実行した命令だけ — アイドル (HLT) 中は1命令も実行していないので増えない。キーを打つなどして働かせてから Show');
     };
     this.$('rxShowT').onclick = () => this.showTrace();
   }
@@ -599,7 +601,7 @@ export class Debugger {
       this.$('rxState').className = 'state stopped';
       // **残っている値を消す。** 古い機械の値を今の値として見せない
       this.clearView();
-      this.$('rxHere').textContent = '覗く機械がまだ無い';
+      this.$('rxHere').textContent = t('覗く機械がまだ無い');
       this.prev = {};
       return;
     }
@@ -624,7 +626,7 @@ export class Debugger {
     st.className = 'state ' + (trapped || c.halted || stopped || paused ? 'stopped' : 'running');
     // 未実装で止まったら理由を出す。**機械は生きている**ので、この状態で
     // レジスタもスタックもメモリも覗ける (それがこの停止の値打ち)
-    if (trapped) this.setWhy('未実装: ' + c.trap);
+    if (trapped) this.setWhy(t('未実装: ') + c.trap);
     this.$('rxPause').textContent = paused ? 'Resume' : 'Pause';
     this.$('rxRestart').hidden = !this.host.restart;
     if (!stopped) this.setWhy('');
@@ -778,8 +780,7 @@ export class Debugger {
     const t = JSON.parse(tj);
     if (!t.length) {
       this.$('rxTrace').textContent =
-        'まだ何も残していない。Start recording のあと、機械に仕事をさせる' +
-        ' (アイドル中は1命令も実行しない — キー入力やコマンドで起こす)';
+        t('まだ何も残していない。Start recording のあと、機械に仕事をさせる (アイドル中は1命令も実行しない — キー入力やコマンドで起こす)');
       return;
     }
     this.$('rxTrace').innerHTML = t

@@ -258,13 +258,14 @@ CPU照合と並行に」回せるようになり、PRの回転を鈍らせずに
    GitHub Pages ではなく、ブログと同じサーバーの静的配備にした (前例があり、
    ポストモーテムと同じ場所に動く実物が並ぶ)。**mainマージでの自動配備はしていない** —
    完結したプロジェクトで、置き直しは稀なので手順で足りる:
-   `tools/build/build-web.sh` → `index.html` `sources.html` `web/*.js` (serve.py を除く)
+   `tools/build/build-web.sh` → `index.html` `sources.html` `sources.en.html` `web/*.js` (serve.py を除く)
    `pkg/` の .js と .wasm、イメージ5つ (`fd2880.img` `fd14boot.img` `freedos-hdd.img.gz`
    `vmlinuz-lts` `initramfs-mini`) を rsync。
    - キャッシュは**配信側が `Cache-Control: no-cache` を付ける** (毎回の再検証、変わって
      いなければ 304)。コンテンツハッシュは要らなくなった。手で番号を上げる方式には戻さない
    - イメージは**公開デモにだけ**置く。再頒布の表示は `web/sources.html`
      (入手元・版・手を加えた箇所・ソースの在り処・SHA-256)。イメージを差し替えたらここも直す。
+     **英語版 `web/sources.en.html` も同じ中身で持つ** — 片方だけ直すと版や SHA-256 が食い違う
      リポジトリには置かず、手元では fetch-images で用意する構図は変えない
    - 公開された場所では**頼まれるまで SLiRP backend へ繋ぎに行かない** (既定の繋ぎ先は
      見ている人自身の 127.0.0.1 なので)。手元 (localhost) では従来どおり既定で繋ぐ。

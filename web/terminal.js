@@ -12,6 +12,8 @@
 //   - マウスドラッグでの選択と、Cmd/Ctrl+C でのコピー
 //   - 物理キー (KeyboardEvent.code) の通知
 
+import { tr } from './i18n.js';
+
 /** macOS Terminal.app の Homebrew テーマ。黒地に緑のリン光管 */
 const HOMEBREW = {
   bg: '#000000',
@@ -350,7 +352,7 @@ export class Terminal {
     ctx.fillStyle = HOMEBREW.banner;
     ctx.fillRect(0, 0, this.cols * CELL_W, CELL_H);
     ctx.fillStyle = HOMEBREW.bright;
-    ctx.fillText(`▲ ${this.offset}行前  (キーを打つと最新へ)`, 4, 0);
+    ctx.fillText(tr`▲ ${this.offset}行前  (キーを打つと最新へ)`, 4, 0);
   }
 
   #drawSelection() {

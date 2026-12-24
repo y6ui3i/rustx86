@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rustx86 — where the bundled OS images come from, and their source code</title>
+<style>
+  :root { color-scheme: dark; --bg: #0a0c0a; --card: #101310; --line: #232a23;
+          --fg: #d7ddd7; --dim: #7d867d; --green: #4ade80; --link: #7fb2ff; }
+  @media (prefers-color-scheme: light) {
+    :root { color-scheme: light; --bg: #f2f4f1; --card: #ffffff; --line: #dfe4dc;
+            --fg: #1f261f; --dim: #67705f; --green: #158a45; --link: #1d5fbf; }
+  }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+         background: var(--bg); color: var(--fg); line-height: 1.75;
+         margin: 0 auto; padding: 1.5rem 1rem 4rem; max-width: 52rem; }
+  h1 { font-size: 1.45rem; margin: 0 0 .4rem; }
+  h2 { font-size: 1.1rem; margin: 2.2rem 0 .6rem; padding-bottom: .3rem;
+       border-bottom: 1px solid var(--line); }
+  h2 small { font-weight: 400; color: var(--dim); font-size: .82rem; margin-left: .5rem; }
+  p, li { font-size: .92rem; }
+  .lead { color: var(--dim); }
+  a { color: var(--link); }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .85em; }
+  table { width: 100%; border-collapse: collapse; margin: .6rem 0; font-size: .86rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem;
+           border: 1px solid var(--line); }
+  th { background: var(--card); font-weight: 600; white-space: nowrap; }
+  .sha { color: var(--dim); font-size: .72rem; word-break: break-all; }
+  .note { background: var(--card); border: 1px solid var(--line); border-radius: .6rem;
+          padding: .8rem 1rem; margin-top: 2.2rem; }
+</style>
+</head>
+<body>
+
+<p><a href="./?lang=en">← Back to rustx86</a> · <a href="./sources.html">日本語</a></p>
+<h1>Where the bundled OS images come from, and their source code</h1>
+<p class="lead">Every OS image placed next to this page is software made by a third party.
+  None of them is part of rustx86 (the emulator itself). Following each licence, this page
+  records where each image came from, its version, what was changed, and where the
+  corresponding source code is.</p>
+
+<p>All the images were assembled mechanically from the origins below, with the scripts in
+  <a href="https://github.com/y6ui3i/rustx86">the rustx86 repository</a>. Running the same
+  scripts produces the same images on your own machine
+  (<a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/fetch-images.sh">fetch-images.sh</a>,
+  <a href="https://github.com/y6ui3i/rustx86/blob/main/docs/howto/images.md">how the images are built</a>, in Japanese).</p>
+
+<h2>ELKS 0.9.1 <small>fd2880.img</small></h2>
+<table>
+  <tr><th>Contents</th><td>The 2.88MB floppy image of ELKS (Embeddable Linux Kernel Subset) 0.9.1.
+    It contains the kernel, the userland, games and the networking tools</td></tr>
+  <tr><th>Licence</th><td>GPL-2.0 (ELKS itself; bundled software is under its own licences)</td></tr>
+  <tr><th>Origin</th><td><a href="https://github.com/ghaerr/elks/releases/download/v0.9.1/fd2880-minix.img">fd2880-minix.img from the ELKS v0.9.1 release</a></td></tr>
+  <tr><th>Source</th><td><a href="https://github.com/ghaerr/elks/tree/v0.9.1">the v0.9.1 tag of github.com/ghaerr/elks</a></td></tr>
+  <tr><th>Changes</th><td>Two lines of <code>/bootopts</code> were rewritten by a same-length byte
+    replacement, to enable the NE2000 (<code>#net=ne0</code> → <code>net=ne0</code>,
+    <code>#ne0=12,0x300,,0x80</code> → <code>ne0=3,0x300,,0x80</code>). Everything else is as distributed</td></tr>
+  <tr><th>SHA-256</th><td class="sha">f3d00cb92f9858c4813f25cbc0aa5d06ad7219155cb5b6f0de5d75d1a6cc2fd3</td></tr>
+</table>
+
+<h2>FreeDOS 1.4 <small>fd14boot.img</small></h2>
+<table>
+  <tr><th>Contents</th><td>The boot floppy of FreeDOS 1.4 Floppy Edition (<code>144m/x86BOOT.img</code>)</td></tr>
+  <tr><th>Licence</th><td>GPL-2.0 (the FreeDOS kernel and FreeCOM; bundled utilities are under their own licences)</td></tr>
+  <tr><th>Origin</th><td><a href="https://download.freedos.org/1.4/FD14-FloppyEdition.zip">FD14-FloppyEdition.zip</a></td></tr>
+  <tr><th>Source</th><td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/">the FreeDOS 1.4 package repository</a>
+    (the source is included in each package's zip)</td></tr>
+  <tr><th>Changes</th><td>None. As distributed</td></tr>
+  <tr><th>SHA-256</th><td class="sha">316d3a860df734e39754f374c027a1d4bf737323630227b4fa1d3b15f553b172</td></tr>
+</table>
+
+<h2>The FreeDOS hard disk <small>freedos-hdd.img.gz</small></h2>
+<p>A 16MB FAT16 disk that FreeDOS sees as C:. It carries the following
+  (assembled with <a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/make-doom-hdd.sh">make-doom-hdd.sh</a>).</p>
+<table>
+  <tr><th>What is on it</th><th>Origin and source</th><th>Licence</th></tr>
+  <tr><td>DOOM shareware 1.9<br><code>C:\DOOM</code></td>
+    <td><a href="https://www.gamers.org/pub/idgames/idstuff/doom/doom19s.zip">doom19s.zip from idgames</a>.
+      DOOM.EXE, DOOM1.WAD, SETUP.EXE and README.TXT were extracted, and a DEFAULT.CFG that
+      selects the sound device was added</td>
+    <td>The shareware version from id Software (proprietary, source not published;
+      free distribution is permitted for the shareware version only)</td></tr>
+  <tr><td>ELIZA, ZMIY, ROW4T, HANGMAN<br><code>C:\GAMES</code></td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/games/">games in the FreeDOS 1.4 repository</a>
+      (eliza.zip, zmiy.zip, row4.zip, hangman.zip; the source is included in each zip)</td>
+    <td>As stated in each package</td></tr>
+  <tr><td>DEBUG.COM (lDebug)</td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/devel/">devel in the FreeDOS 1.4 repository</a>
+      (<code>BIN/ldebug.com</code> from ldebug.zip)</td>
+    <td>As stated in the package</td></tr>
+  <tr><td>NE2000.COM (Crynwr packet driver)</td>
+    <td><a href="http://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/net/">net in the FreeDOS 1.4 repository</a>
+      (crynwr.zip)</td>
+    <td>GPL</td></tr>
+  <tr><td>mTCP (DHCP, PING, HTGET)</td>
+    <td>mtcp.zip, also from net</td>
+    <td>GPL-3.0</td></tr>
+  <tr><td>AIR.COM, BOUNCE.COM</td>
+    <td>Demos written for rustx86
+      (source in <a href="https://github.com/y6ui3i/rustx86/tree/main/tools/guest">tools/guest</a>)</td>
+    <td>Same as rustx86</td></tr>
+</table>
+<p class="sha">SHA-256 (gz): 5a1337b8b6e17c6f76bee4b453e8c587c8ef29a7641f1d2229de3fdf5944870b</p>
+
+<h2>The Linux kernel <small>vmlinuz-lts</small></h2>
+<table>
+  <tr><th>Contents</th><td>The netboot kernel of Alpine Linux v3.24 (x86, 32-bit).
+    The version is <code>6.18.35-0-lts</code></td></tr>
+  <tr><th>Licence</th><td>GPL-2.0</td></tr>
+  <tr><th>Origin</th><td><a href="https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86/netboot/">the Alpine v3.24 netboot files</a></td></tr>
+  <tr><th>Source</th><td><a href="https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.35.tar.xz">linux-6.18.35.tar.xz from kernel.org</a>,
+    and Alpine's build definition (configuration and patches) in
+    <a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/linux-lts">main/linux-lts of aports</a></td></tr>
+  <tr><th>Changes</th><td>None. As distributed</td></tr>
+  <tr><th>SHA-256</th><td class="sha">69998172537ae6a142b7ec04a9d0b763aed1e0d63a5470f92052156709efc418</td></tr>
+</table>
+
+<h2>The Linux root FS (mini) <small>initramfs-mini</small></h2>
+<p>An initramfs made by taking only what is needed from Alpine v3.24's <code>initramfs-lts</code> and
+  <code>modloop-lts</code>, and adding an init and demos written for rustx86
+  (assembled with <a href="https://github.com/y6ui3i/rustx86/blob/main/tools/images/sh/make-mini-initramfs.sh">make-mini-initramfs.sh</a>).</p>
+<table>
+  <tr><th>What is on it</th><th>Origin and source</th><th>Licence</th></tr>
+  <tr><td>BusyBox (including ssl_client)</td>
+    <td>From Alpine's initramfs-lts. The source is in
+      <a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/busybox">main/busybox of aports</a>
+      and at <a href="https://busybox.net/downloads/">busybox.net</a></td>
+    <td>GPL-2.0</td></tr>
+  <tr><td>musl libc</td>
+    <td>Same origin. <a href="https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable/main/musl">main/musl of aports</a></td>
+    <td>MIT</td></tr>
+  <tr><td>OpenSSL (libssl, libcrypto), the CA certificate bundle</td>
+    <td>Same origin. main/openssl and main/ca-certificates of aports</td>
+    <td>Apache-2.0, MPL-2.0</td></tr>
+  <tr><td>Kernel modules (ne2k-pci, virtio, psmouse, ATA/CD, bochs DRM and others)</td>
+    <td>From Alpine's initramfs-lts and modloop-lts. The source is the same as the kernel above</td>
+    <td>GPL-2.0</td></tr>
+  <tr><td>init, snake, bounce</td>
+    <td>Written for rustx86
+      (source in <a href="https://github.com/y6ui3i/rustx86/tree/main/tools/guest">tools/guest</a> and the script above)</td>
+    <td>Same as rustx86</td></tr>
+</table>
+<p class="sha">SHA-256: daea6f44bad73c9fc2a52eeea77e24b85d030d1135409a4d5d91670d13dd4c22</p>
+
+<div class="note">
+  <p style="margin:0"><strong>If the source cannot be obtained from the origin</strong> —
+    if a link above is dead and the corresponding source cannot be obtained, please say so in
+    <a href="https://github.com/y6ui3i/rustx86/issues">an issue on rustx86</a>.
+    The source corresponding to the images on this page will be provided.
+    Reports of any problem with this listing are accepted in the same place.</p>
+</div>
+
+</body>
+</html>

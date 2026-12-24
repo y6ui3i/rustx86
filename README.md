@@ -162,8 +162,14 @@ tools/images/sh/fetch-images.sh elks     # 片方だけでもよい
 公開デモ ([pocraft.net/rustx86/](https://pocraft.net/rustx86/)) には、このスクリプトで
 組み立てたイメージのうち小さい3種 (ELKS・FreeDOS・Linuxミニ) を置いてある。
 そちらでは再頒布者の責任を引き受け、入手元・版・手を加えた箇所・ソースの在り処を
-[入手元ページ](https://pocraft.net/rustx86/sources.html) (`web/sources.html`) に記した。
+[入手元ページ](https://pocraft.net/rustx86/sources.html) (`web/sources.html`、英語は `web/sources.en.html`) に記した。
 **リポジトリに置かない方針は変えていない。**
+
+画面は日本語と英語で出る (2026-12-24)。ブラウザの言語が日本語なら日本語、それ以外は英語で、
+左上のボタンか `?lang=en` / `?lang=ja` で選び直せる。**原本は日本語で、コードに書いた日本語が
+そのまま鍵になる** — 英語は `web/i18n-en.js` の辞書 1 枚に寄せ、呼ぶ側は `t('…')` か
+`` tr`…` `` を被せるだけ (仕組みは `web/i18n.js`)。文言を足して英語を足し忘れても画面は
+落ちず日本語のまま出るので、抜けは `node --test tools/webtest/i18n.test.mjs` が拾う。
 
 出来上がるもの:
 

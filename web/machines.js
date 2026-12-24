@@ -19,6 +19,9 @@
 // これは教材なので、**どこまで行けて、なぜ止まるのかが画面に出ている**方がよい。
 // 灰色の項目は「まだ無い」ではなく「ここが次」を意味する。
 
+import { LANG, t } from './i18n.js';
+import { EN_MACHINES } from './i18n-en.js';
+
 /** @typedef {'ok'|'partial'|'todo'} Status */
 
 export const MACHINES = [
@@ -239,5 +242,25 @@ export const ROOTFS = [
 
 /** @param {Status} s */
 export function statusLabel(s) {
-  return { ok: '動く', partial: '途中まで', todo: 'これから' }[s] ?? s;
+  return { ok: t('動く'), partial: t('途中まで'), todo: t('これから') }[s] ?? s;
 }
+
+/** 画面に出る項目 (これ以外は機械の構成なので訳さない) */
+export const SHOWN_FIELDS = ['label', 'sub', 'note', 'sourceLabel', 'file'];
+
+/**
+ * 英語で見ているときは、画面に出る項目だけ英語に差し替える。
+ *
+ * **日本語が原本で、英語は上から被せる** (i18n-en.js の EN_MACHINES)。
+ * 一覧の形 (id・イメージ・起動の台本) には触らないので、描く側も起動する側も
+ * 言語を知らずに済む。訳が無い項目は日本語のまま出る
+ */
+export function localizeMachines(lang = LANG) {
+  if (lang !== 'en') return;
+  for (const m of [...MACHINES, ...ISOS, ...ROOTFS]) {
+    const en = EN_MACHINES[m.id ?? m.name] ?? {};
+    for (const f of SHOWN_FIELDS) if (en[f] != null) m[f] = en[f];
+    if (m.group) m.group = t(m.group, lang);
+  }
+}
+localizeMachines();
