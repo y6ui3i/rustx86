@@ -80,6 +80,8 @@ const ORIGIN_LABEL = { library: 'ライブラリ', image: 'イメージ', snapsh
 
 const NET_DEFAULT_URL = 'ws://127.0.0.1:8087/net';
 const NET_STORE = 'rustx86.net';
+/** 手元で開いているときのホスト名 (開発サーバー)。公開された場所と振る舞いを分ける印 */
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
 /** ?net= の繋ぎ先 (無指定と ?net=off は null) */
 function netFromQuery() {
@@ -257,7 +259,7 @@ function boot(image, label, hdd = null) {
   term.onKey = (code, down) => machine.key(code, down);
   term.onChar = ch => machine.typeChar(guestChar(ch));
   // 動作確認用の窓口。手元で開いているときだけ出す
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  if (LOCAL_HOSTS.includes(location.hostname)) {
     window.__machine = machine;
     window.__term = term;
   }
@@ -1534,9 +1536,15 @@ try {
     setNetLamp(null);
   } else if (q) {
     netConnect(q);
-  } else {
+  } else if (LOCAL_HOSTS.includes(location.hostname) || localStorage.getItem(NET_STORE)) {
     const saved = netSaved();
     netConnect(withToken(saved.url, saved.token));
+  } else {
+    // **公開された場所では、頼まれるまで繋ぎに行かない。** 既定の繋ぎ先は
+    // 見ている人自身の 127.0.0.1 で、よそのページがそこへ手を伸ばすと
+    // ブラウザがローカルネットワークの許可を尋ね、居ない相手に赤が点く。
+    // 自分で設定した人 (?net= か、ダイアログで保存済み) だけ繋ぐ
+    setNetLamp(null);
   }
   // **?snap=名前** — web/ に置いた控えから始める (ドロップと同じ口を通す)。
   //
