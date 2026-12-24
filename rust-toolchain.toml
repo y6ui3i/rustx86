@@ -1,0 +1,14 @@
+# ツールチェーンは固定する。上げるときは意図して上げる。
+#
+# 固定していなかった間、CI は「そのときの stable」で走っていた。プロジェクト完結
+# (2026-08-25) の 4 か月後に PR を出したら、Rust 1.100 の clippy に増えた lint
+# (needless_range_loop の適用範囲、chunks_exact_to_as_chunks) が**触っていない
+# コード**に指摘を出し、`-D warnings` で落ちた。コードは 1 行も変わっていないのに
+# 門番の合否が変わる — 決定性を売りにするこのリポジトリで、それは困る。
+#
+# 1.97.1 は開発期間 (2026-08-07〜24) を通して手元で使っていた版。
+# 上げるなら: ここを書き換え → clippy の新しい指摘を直す → 全層の門番を通す。
+[toolchain]
+channel = "1.97.1"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
